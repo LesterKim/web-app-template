@@ -1,0 +1,7 @@
+[sources.greeting-list]
+document = "documentation/decisions/0001-greeting-list.md"
+section = "Decision"
+
+[sources.use-case-telemetry]
+document = "documentation/engineering-requirements.md"
+section = "A9. Observability-driven development"
