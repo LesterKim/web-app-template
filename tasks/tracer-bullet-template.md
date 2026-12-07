@@ -8,7 +8,7 @@ A visitor can request the greeting list. A maintainer can locate its use case fr
 
 The source is [decision 0001](../documentation/decisions/0001-greeting-list.md). [Decision 0002](../documentation/decisions/0002-engineering-requirements.md) adopts the engineering controls, and [decision 0003](../documentation/decisions/0003-greeting-architecture.md) gives the capability and boundary names their final locations. The source and implementation are in separate commits on `codex/tracer-bullet-template`.
 
-The first trace assertions failed because each request produced zero spans. All three scenarios now pass with one span per request. Native HTTP and PostgreSQL checks exercised empty, populated and unavailable storage. The receiver observed the expected success and failure events without greeting text. The architecture checker verified ten Cargo package locations and their dependency directions. Both Terraform mocked plans passed.
+The first trace assertions failed because each request produced zero spans. All three scenarios now pass with one span per request. Native HTTP and PostgreSQL checks exercised empty, populated and unavailable storage. The receiver observed the expected success and failure events without greeting text. The architecture checker verified ten Cargo package locations and their dependency directions. Both Terraform mocked plans passed. The built container passed all five deployment checks, including Chrome, the published assets and the Collector. Local mutation testing caught two of the three viable mutations. The surviving mutation affected diagnostic display text.
 
 ## Reproduce
 

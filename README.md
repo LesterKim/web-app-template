@@ -42,6 +42,6 @@ docker compose -f infra/docker-compose.yml logs collector
 
 Compose uses a separate PostgreSQL 16 volume named `greeting-data`. To carry over records from the previous PostgreSQL 15 development stack, dump the old database and restore it into the new one.
 
-For a fresh development environment, run `scripts/prepare-agent-environment.sh`. It expects Docker with Compose, Python 3.11+ and a POSIX development shell. The browser check uses Chrome (`CHROME_BIN` overrides its location).
+For a fresh development environment, run `scripts/prepare-agent-environment.sh`. It expects Bash, Git, curl, Docker with Compose, Python 3.11+ and a native C build toolchain for Rust dependencies. The browser check uses Chrome (`CHROME_BIN` overrides its location).
 
 See the [repository plan](PLAN.md) for applied requirements and the conditions for introducing additional product capabilities.
