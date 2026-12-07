@@ -9,7 +9,6 @@ These requirements apply to a new software product built mostly by autonomous co
 3. **Behaviour is specified before it is built**, and every specification names where it came from.
 4. **The system explains itself through its telemetry.**
 5. **Any session can be taken over by another** at any moment, by any agent tool.
-6. **Deliver each change as a tracer bullet.** Choose one observable outcome and implement the thinnest end-to-end slice that demonstrates it. Take that slice through the entry point, use case and adapters it needs before starting the next outcome.
 
 ## A2. Stack
 
@@ -25,17 +24,17 @@ These requirements apply to a new software product built mostly by autonomous co
 ```
 crates/
   kernel/                           value types, Clock and identifier ports; no input or output
-  contracts/                        commands, events and ports shared between capabilities
-  <capability>/entities/            enterprise business rules
-  <capability>/use_cases/           interactors and their input and output boundaries
-  <capability>/interface_adapters/  controllers, presenters and gateways
+  contracts/                        commands, events and ports shared between contexts
+  contexts/<context>/domain         the pure rules of one bounded context
+  contexts/<context>/application    its use cases and the ports they need
   queries/                          read models
-  frameworks_and_drivers/           web server, database drivers and executable wiring
+  adapters/<technology>             postgres, web, authentication, telemetry, llm, and so on
+binaries/<name>                     the only place that wires adapters together
 ```
 
-- Name each capability and use case for what the user does. For example, `greetings/use_cases/list_greetings` makes the behaviour easy to find.
-- Dependencies point inward. Entities may depend on `kernel` and `contracts`. Use cases may depend on their own entities and shared contracts. Interface adapters depend on use-case boundaries. Capabilities remain independent of one another.
-- Keep runtimes, database drivers, web frameworks, HTTP clients and telemetry libraries outside entities and use cases. Time, identifiers and randomness arrive through ports.
+- A domain crate depends only on `kernel` and `contracts`. No context depends on another context.
+- An application crate depends on its own domain crate and `contracts`. Adapters depend on application crates.
+- Domain and application crates may not depend on a runtime, a database driver, a web framework, an HTTP client or a telemetry library. Time, identifiers and randomness arrive through ports.
 - The rule is checked on every commit by an automation task that reads `architecture.toml` and the Cargo metadata. It is not left to review.
 - **Prefer dynamic polymorphism.** A port, a policy or any behaviour that varies is a trait object chosen at the composition root. Do not use generics to inject dependencies. Do not branch on a kind value to select behaviour; give each behaviour its own implementation of a trait. Use generics only for small value types or where a trait cannot be made object-safe, and write down why.
 - Errors are typed. No `unwrap`, `expect` or panic outside tests and start-up code. `unsafe` is forbidden.
@@ -56,7 +55,7 @@ crates/
 | Cognitive complexity of every function below 13 | Clippy's `cognitive_complexity` lint, set so that 13 fails (confirm the comparison at bootstrap). Applies to production code, tests and automation. The TypeScript linter enforces the same limit |
 | Duplication as close to zero as possible | A copy-paste detector over production code, tests, step definitions and templates. The count of duplicated blocks may only fall. Exceptions are listed by path with a reason |
 | Test coverage only rises | Line and branch coverage measured on every trunk build. The baseline is stored in the repository and written only by the pipeline. A change that lowers it fails |
-| Tests would notice a fault | Mutation testing on entity crates each night; the score is also a ratchet |
+| Tests would notice a fault | Mutation testing on domain crates each night; the score is also a ratchet |
 | No warnings | Formatter and Clippy warnings are errors |
 
 ## A6. Executable specifications and acceptance-test-driven development
