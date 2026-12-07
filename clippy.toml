@@ -1,0 +1,2 @@
+# Clippy reports functions whose complexity exceeds this value.
+cognitive-complexity-threshold = 12

@@ -1,0 +1,15 @@
+# Published asset URLs, tool configuration names, and deployed Terraform module
+# addresses are preserved for applications already using this template.
+[paths]
+"infra/terraform/modules/gcp_app" = "Existing Terraform module reference"
+"frameworks_and_drivers/web/assets/app.css" = "Source for the published app.css asset"
+"frameworks_and_drivers/web/assets/app.ts" = "Source for the published app.js asset"
+"frameworks_and_drivers/web/static/app.css" = "Published asset URL"
+"frameworks_and_drivers/web/static/app.js" = "Published asset URL"
+"frameworks_and_drivers/web/eslint.config.mjs" = "ESLint discovery convention"
+"frameworks_and_drivers/web/postcss.config.js" = "PostCSS discovery convention"
+"frameworks_and_drivers/web/tailwind.config.js" = "Tailwind discovery convention"
+
+# Exact legacy names per file. Remove the entry as its callers migrate.
+[identifiers]
+"shared/src/error.rs" = ["AppError"]

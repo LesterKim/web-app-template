@@ -1,0 +1,12 @@
+# Logical review contexts. Every changed path must match a context as well as
+# one of the task's declared paths. CI checks these groups against each PR.
+[contexts]
+greetings = ["greetings/**", "frameworks_and_drivers/web/**", "core/**", "datastore/**", "apps/web/**", "acceptance/**", "specifications/**"]
+delivery = [".claude/**", ".github/**", "scripts/**", "quality/**", "infra/**", "pipelines/**", "shared/**", "ai/**", "architecture.toml", "clippy.toml", "OWNERS.toml", "rust-toolchain.toml", "Cargo.toml", "Cargo.lock", ".jscpd.json", ".gitignore", ".dockerignore", ".nvmrc"]
+documentation = ["*.md", "documentation/**", "tasks/**"]
+
+[steward]
+paths = ["greetings/use_cases/boundaries/**", "shared/**", "**/migrations/**", "infra/**", ".github/workflows/**", "scripts/**", "quality/**", "architecture.toml", "OWNERS.toml", "clippy.toml", ".jscpd.json"]
+
+[implementation]
+paths = ["greetings/**", "frameworks_and_drivers/web/src/**", "frameworks_and_drivers/web/templates/**", "core/**", "datastore/**", "apps/web/src/**", "apps/web/templates/**", "shared/**", "pipelines/**", "ai/**"]

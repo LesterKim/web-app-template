@@ -1,0 +1,46 @@
+# Check the physical package layout and every normal/build dependency against
+# Cargo metadata. Test-only libraries are allowed as dev dependencies.
+[packages.greeting_entities]
+path = "greetings/entities"
+workspace_dependencies = []
+framework_free = true
+
+[packages.greeting_boundaries]
+path = "greetings/use_cases/boundaries"
+workspace_dependencies = ["greeting_entities"]
+framework_free = true
+
+[packages.list_greetings]
+path = "greetings/use_cases/list_greetings"
+workspace_dependencies = ["greeting_entities", "greeting_boundaries"]
+framework_free = true
+
+[packages.greeting_gateways]
+path = "greetings/interface_adapters/gateways"
+workspace_dependencies = ["greeting_entities", "greeting_boundaries"]
+
+[packages.greeting_presentation]
+path = "greetings/interface_adapters/presentation"
+workspace_dependencies = ["greeting_boundaries"]
+framework_free = true
+
+[packages.web]
+path = "frameworks_and_drivers/web"
+workspace_dependencies = ["greeting_presentation", "greeting_entities", "greeting_boundaries", "list_greetings", "greeting_gateways", "shared"]
+
+[packages.acceptance]
+path = "acceptance"
+workspace_dependencies = ["greeting_entities", "greeting_boundaries", "list_greetings"]
+
+[packages.shared]
+path = "shared"
+workspace_dependencies = []
+framework_free = true
+
+[packages.sample_pipeline]
+path = "pipelines/sample_pipeline"
+workspace_dependencies = []
+
+[packages.ai_evals]
+path = "ai/evaluations"
+workspace_dependencies = []

@@ -21,3 +21,11 @@ npm-debug.log*
 
 # Env
 .env
+
+# Generated verification reports and frontend bundles
+/artifacts/
+/mutants.out*/
+/frameworks_and_drivers/web/static/*
+
+# Python verification scripts
+__pycache__/

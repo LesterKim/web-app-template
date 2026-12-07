@@ -1,0 +1,15 @@
+{
+  "threshold": 0,
+  "minLines": 8,
+  "minTokens": 80,
+  "format": ["rust", "typescript", "javascript", "css", "markup", "python"],
+  "ignore": [
+    "**/target/**",
+    "**/artifacts/**",
+    "**/node_modules/**",
+    "**/.git/**",
+    "**/mutants.out*/**",
+    "**/frameworks_and_drivers/web/static/**"
+  ],
+  "reporters": ["console"]
+}

@@ -1,20 +1,184 @@
-name: pipelines
+name: Delivery
 
 on:
   push:
+    branches-ignore: [quality-baselines]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
+  merge_group:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  WEB_IMAGE: web-app-template:${{ github.sha }}
 
 jobs:
-  pipelines:
-    runs-on: ubuntu-latest
+  commit:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Test core use cases
-        run: cargo test -p core_use_cases
-      - name: Test pipelines
-        run: cargo test -p sample_pipeline
-      - name: Run evals
-        run: cargo run -p ai_evals
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frameworks_and_drivers/web/package-lock.json
+      - uses: Swatinem/rust-cache@v2
+      - if: github.event_name == 'pull_request'
+        run: python3 scripts/check-scope.py "$GITHUB_EVENT_PATH"
+      - run: scripts/commit-stage.sh --checks-only
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scenario-results
+          path: artifacts/tests.log
+
+  image:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/Dockerfile.web
+          tags: ${{ env.WEB_IMAGE }}
+          outputs: type=docker,dest=/tmp/web.tar
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-image
+          path: /tmp/web.tar
+          compression-level: 0
+          retention-days: 1
+
+  acceptance:
+    needs: [commit, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-image
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/web.tar"
+      - run: scripts/acceptance-stage.sh
+
+  coverage:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: rustup toolchain install nightly-2026-08-21 --profile minimal --component llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov@0.8.7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: coverage
+      - run: scripts/coverage.sh
+      - run: scripts/metric-history.sh check coverage artifacts/coverage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: artifacts/coverage.json
+
+  mutation:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants@27.1.0
+      - uses: Swatinem/rust-cache@v2
+      - run: scripts/nightly-mutation.sh
+      - run: scripts/metric-history.sh check mutation artifacts/mutants.out/outcomes.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutation
+          path: artifacts/mutants.out/outcomes.json
+
+  development-smoke:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [coverage, acceptance]
+    environment: development
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DEVELOPMENT_URL: ${{ vars.DEVELOPMENT_URL }}
+      PROVIDER: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: identity
+        if: env.PROVIDER != ''
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.PROVIDER }}
+          service_account: ${{ vars.DEVELOPMENT_INVOKER }}
+          token_format: id_token
+          id_token_audience: ${{ env.DEVELOPMENT_URL }}
+      - run: scripts/acceptance-development.sh
+        env:
+          DEVELOPMENT_ID_TOKEN: ${{ steps.identity.outputs.id_token }}
+
+  record-baseline:
+    needs: [coverage, acceptance, mutation, terraform]
+    if: >-
+      always() && github.ref_name == github.event.repository.default_branch &&
+      ((github.event_name == 'push' && needs.coverage.result == 'success' && needs.acceptance.result == 'success' && needs.terraform.result == 'success') ||
+      (github.event_name == 'schedule' && needs.mutation.result == 'success'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: publish-quality-baselines
+    env:
+      METRIC: ${{ github.event_name == 'schedule' && 'mutation' || 'coverage' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.METRIC }}
+          path: ${{ runner.temp }}/measurement
+      - run: |
+          report=coverage.json
+          if [[ "$METRIC" == mutation ]]; then report=outcomes.json; fi
+          scripts/metric-history.sh publish "$METRIC" "$RUNNER_TEMP/measurement/$report"
+
+  terraform:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.13.4
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - run: terraform test

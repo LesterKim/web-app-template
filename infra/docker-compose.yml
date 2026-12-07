@@ -1,28 +1,40 @@
-version: "3.9"
-
 services:
   web:
+    image: ${WEB_IMAGE:-web-app-template:local}
     build:
       context: ..
       dockerfile: infra/Dockerfile.web
     ports:
-      - "3000:3000"
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
     environment:
       WEB_ADDR: 0.0.0.0:3000
       DATABASE_URL: postgres://app:app@db:5432/app
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+      collector:
+        condition: service_started
 
   db:
-    image: postgres:15
+    image: postgres:16.16-trixie
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
       POSTGRES_DB: app
-    ports:
-      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - greeting-data:/var/lib/postgresql/data
+
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/collector.yaml"]
+    volumes:
+      - ./collector.yaml:/etc/collector.yaml:ro
 
 volumes:
-  db-data:
+  greeting-data:
