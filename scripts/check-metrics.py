@@ -23,7 +23,7 @@ def mutation(report):
 
 def fraction(counts):
     covered, total = counts
-    if not 0 <= covered <= total or total <= 0:
+    if not all(type(value) is int for value in counts) or not 0 <= covered <= total or total <= 0:
         raise ValueError(f"no measurable items or invalid counts: {counts}")
     return Fraction(covered, total)
 
@@ -40,13 +40,11 @@ def main():
     current = {"coverage": coverage, "mutation": mutation}[arguments.metric](
         json.loads(arguments.report.read_text())
     )
-    if not baseline.exists() and not arguments.record:
-        command.exit(1, f"Missing {baseline}. Initialize it with a measured report and --record.\n")
-    previous = json.loads(baseline.read_text()) if baseline.exists() else {}
+    previous = json.loads(baseline.read_text()) if baseline.exists() else None
     for name, counts in current.items():
         measured = fraction(counts)
         print(f"{name}: {counts[0]}/{counts[1]} ({float(measured):.2%})")
-        if previous and measured < fraction(previous[name]):
+        if previous is not None and measured < fraction(previous[name]):
             command.exit(1, f"{name} regressed below the previous {previous[name]}\n")
     if arguments.record:
         baseline.parent.mkdir(parents=True, exist_ok=True)

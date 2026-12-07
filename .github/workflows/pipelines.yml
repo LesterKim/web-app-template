@@ -2,7 +2,7 @@ name: Delivery
 
 on:
   push:
-    branches-ignore: [quality-baselines]
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, edited]
   merge_group:

@@ -13,6 +13,16 @@ repository = runpy.run_path(str(SCRIPTS / "check-repository.py"))
 scope = runpy.run_path(str(SCRIPTS / "check-scope.py"))
 
 
+def check_measurement(directory, metric, report, *options):
+    report_path = Path(directory) / "report.json"
+    report_path.write_text(json.dumps(report))
+    return subprocess.run(
+        [sys.executable, str(SCRIPTS / "check-metrics.py"), metric, str(report_path),
+         "--baseline-directory", directory, *options],
+        capture_output=True, text=True,
+    )
+
+
 class RepositoryQuality(unittest.TestCase):
     def test_inner_package_rejects_a_renamed_optional_runtime_dependency(self):
         dependency = {"name": "tokio", "rename": "tasks", "kind": None, "optional": True}
@@ -49,20 +59,30 @@ class RepositoryQuality(unittest.TestCase):
 
         self.assertEqual(errors, ["greetings/entities/src/lib.rs is outside the task's declared paths"])
 
+    def test_first_coverage_measurement_reports_both_counts_without_writing_a_floor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            totals = {"lines": {"covered": 3, "count": 4}, "branches": {"covered": 1, "count": 2}}
+            result = check_measurement(directory, "coverage", {"data": [{"totals": totals}]})
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("lines: 3/4", result.stdout)
+            self.assertIn("branches: 1/2", result.stdout)
+            self.assertFalse((Path(directory) / "coverage.json").exists())
+
+    def test_first_mutation_measurement_requires_a_testable_mutant(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = {"caught": 0, "missed": 0, "unviable": 2, "timeout": 0, "total_mutants": 2}
+            result = check_measurement(directory, "mutation", report, "--record")
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((Path(directory) / "mutation.json").exists())
+
     def test_a_regression_cannot_be_written_as_a_new_baseline(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            baseline = root / "mutation.json"
+            baseline = Path(directory) / "mutation.json"
             baseline.write_text(json.dumps({"mutants": [2, 2]}))
-            report = root / "outcomes.json"
-            report.write_text(json.dumps({"caught": 2, "missed": 1, "unviable": 1, "timeout": 0, "total_mutants": 4}))
-            result = subprocess.run(
-                [
-                    sys.executable, str(SCRIPTS / "check-metrics.py"), "mutation", str(report),
-                    "--baseline-directory", str(root), "--record",
-                ],
-                capture_output=True, text=True,
-            )
+            report = {"caught": 2, "missed": 1, "unviable": 1, "timeout": 0, "total_mutants": 4}
+            result = check_measurement(directory, "mutation", report, "--record")
 
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertIn("regressed below the previous", result.stderr)
