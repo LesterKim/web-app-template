@@ -1,0 +1,19 @@
+[package]
+name = "acceptance"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+web = { path = "../frameworks_and_drivers/web" }
+opentelemetry = { version = "0.33", default-features = false, features = ["trace"] }
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["testing"] }
+greeting_boundaries = { path = "../greetings/use_cases/boundaries" }
+list_greetings = { path = "../greetings/use_cases/list_greetings" }
+cucumber = "0.23"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[[test]]
+name = "greetings"
+path = "greetings.rs"
+harness = false

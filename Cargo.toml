@@ -1,12 +1,14 @@
 [workspace]
 members = [
-  "core/entities",
-  "core/ports",
-  "core/use_cases",
+  "acceptance",
+  "greetings/entities",
+  "greetings/use_cases/boundaries",
+  "greetings/use_cases/list_greetings",
   "shared",
-  "datastore",
-  "apps/web",
+  "greetings/interface_adapters/gateways",
+  "greetings/interface_adapters/presentation",
+  "frameworks_and_drivers/web",
   "pipelines/sample_pipeline",
-  "ai/evals",
+  "ai/evaluations",
 ]
 resolver = "2"

@@ -1,0 +1,31 @@
+{
+  "name": "web-assets",
+  "private": true,
+  "engines": {
+    "node": "24.12.0"
+  },
+  "scripts": {
+    "build:css": "tailwindcss -i ./assets/app.css -o ./static/app.css --minify",
+    "build:js": "tsc -p ./tsconfig.json",
+    "build": "mkdir -p static && npm run build:css && npm run build:js && npm run build:vendor",
+    "watch:css": "tailwindcss -i ./assets/app.css -o ./static/app.css --watch",
+    "watch:js": "tsc -p ./tsconfig.json --watch",
+    "build:vendor": "cp node_modules/htmx.org/dist/htmx.min.js static/htmx.min.js && cp node_modules/alpinejs/dist/cdn.min.js static/alpine.min.js",
+    "lint": "eslint assets --max-warnings=0",
+    "duplication": "cd ../.. && jscpd --config .jscpd.json ."
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "8.74.0",
+    "autoprefixer": "^10.4.17",
+    "eslint": "10.16.0",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "jscpd": "5.4.3",
+    "postcss": "^8.4.35",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.4.2"
+  },
+  "dependencies": {
+    "alpinejs": "3.17.6",
+    "htmx.org": "1.9.12"
+  }
+}

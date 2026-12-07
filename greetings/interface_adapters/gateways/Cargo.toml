@@ -1,0 +1,10 @@
+[package]
+name = "greeting_gateways"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+greeting_entities = { path = "../../entities" }
+greeting_boundaries = { path = "../../use_cases/boundaries" }
+sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-native-roots", "macros", "migrate"] }
