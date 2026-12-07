@@ -22,21 +22,24 @@ These requirements apply to a new software product built mostly by autonomous co
 
 ## A3. Clean Architecture
 
-```
-crates/
-  kernel/                           value types, Clock and identifier ports; no input or output
-  contracts/                        commands, events and ports shared between contexts
-  contexts/<context>/domain         the pure rules of one bounded context
-  contexts/<context>/application    its use cases and the ports they need
-  queries/                          read models
-  adapters/<technology>             postgres, web, authentication, telemetry, llm, and so on
-binaries/<name>                     the only place that wires adapters together
+Give the product's capabilities prominent names. Within each capability, keep the entities, use cases and interface adapters independently testable. The outer frameworks and drivers contain the executable and wire the concrete dependencies. For example, the greeting template uses this layout.
+
+```text
+greetings/
+  entities/                       Greeting and its identifier
+  use_cases/
+    boundaries/                   input/output boundaries, output data, gateway interfaces
+    list_greetings/               ListGreetingsInteractor
+  interface_adapters/
+    gateways/                     PostgreSQL and in-memory implementations
+    presentation/                 greeting presenter and view model
+frameworks_and_drivers/
+  web/                            startup, Axum HTTP delivery and Askama views
 ```
 
-- A domain crate depends only on `kernel` and `contracts`. No context depends on another context.
-- An application crate depends on its own domain crate and `contracts`. Adapters depend on application crates.
-- Domain and application crates may not depend on a runtime, a database driver, a web framework, an HTTP client or a telemetry library. Time, identifiers and randomness arrive through ports.
-- The rule is checked on every commit by an automation task that reads `architecture.toml` and the Cargo metadata. It is not left to review.
+- Entities hold enterprise business rules. Use cases hold application-specific business rules and depend on their entities and inward-owned interfaces. Keep one capability independent of another. Introduce shared contracts only for a specific interaction.
+- Controllers call an input boundary. Interactors send plain output data through an output boundary. Presenters turn that data into a view model. A database or telemetry gateway implements the interface its use case needs. Keep framework types, SQL rows and presentation data out of the entities and use cases.
+- Source dependencies point inward. The commit stage checks the allowed packages and their locations in `architecture.toml` against Cargo metadata. Time, identifiers and randomness enter through interfaces when a use case needs them.
 - **Prefer dynamic polymorphism.** A port, a policy or any behaviour that varies is a trait object chosen at the composition root. Do not use generics to inject dependencies. Do not branch on a kind value to select behaviour; give each behaviour its own implementation of a trait. Use generics only for small value types or where a trait cannot be made object-safe, and write down why.
 - Errors are typed. No `unwrap`, `expect` or panic outside tests and start-up code. `unsafe` is forbidden.
 - The journal of record, if the product has one, is append-only. Corrections are new entries.
@@ -44,6 +47,7 @@ binaries/<name>                     the only place that wires adapters together
 
 ## A4. Naming
 
+- Choose names that reveal intent. Use the same word for the same concept from specification to code. Name a use case for its action, such as `ListGreetings`, and qualify boundaries, gateways, presenters and view models by the behaviour they serve. Use words from the problem domain for business concepts and conventional technical terms for implementation details.
 - Spell words out in every identifier, file, folder, command, tag and document: `context`, `parameters`, `arguments`, `specifications`, `configuration`, `repository`, `application`, `documentation`, `environment`. Never `ctx`, `params`, `args`, `spec`, `config`, `repo`, `app`, `docs`, `env`.
 - Allowed: well-known acronyms (LLM, JSON, DSL, HTTP, HTML, CSS, URL, SQL, API, `id`), the domain's own standard acronyms once they are in the glossary, and names fixed by a tool or a standard (`src`, `Cargo.toml`, OpenTelemetry attribute names).
 - A naming lint in the commit stage checks identifiers, paths and tags against a deny list.
@@ -96,7 +100,7 @@ Feature: <the behaviour, in the user's words>
 ```
 
 **Other rules.**
-- The author of a specification is not its implementer. A commit that changes `specifications/` does not change `crates/`. A checker from a different model family reviews each feature file against its sources before implementation starts.
+- The author of a specification is not its implementer. Keep changes to `specifications/` and production implementation in separate commits. A checker from a different model family reviews each feature file against its sources before implementation starts.
 - Each scenario creates its own tenant, so scenarios run in parallel and exercise isolation all the time. Setup goes through the same commands a user would use.
 - Every scenario runs in process in the commit stage and over HTTP in the acceptance stage. A small subset runs in a browser.
 - Living documentation is generated from each run. It is the progress report.
@@ -198,7 +202,7 @@ Work is trunk-based: short-lived branches of less than a day, merged through a q
 
 1. No production code without a failing scenario or property that demands it.
 2. Every scenario cites its source. Never use the implementation's output as the expected value.
-3. A commit that changes `specifications/` does not change `crates/`.
+3. Keep changes to `specifications/` and production implementation in separate commits.
 4. Never weaken, skip or delete a test to get green.
 5. Specifications say what, not how.
 6. Unknown rule or intent: file a question in `documentation/questions/`, build the candidate behaviours as selectable policy, continue. Never guess silently.
